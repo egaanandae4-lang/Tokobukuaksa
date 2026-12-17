@@ -1,0 +1,263 @@
+
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Katalog Buku | Aksara Hati</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header>
+
+    <div class="logo">AKSARA HATI.</div>
+
+    <nav>
+      <a href="index.html">Beranda</a>
+      <a href="katalog.html">Katalog</a>
+      <a href="index.html#tentang">Tentang</a>
+
+      <span id="userStatus">Pengunjung</span>
+
+      <button class="btn" id="loginBtn" onclick="openLogin()">
+        Login
+      </button>
+
+      <button class="btn" id="logoutBtn" onclick="logout()">
+        Logout
+      </button>
+    </nav>
+
+  </header>
+
+
+  <!-- JUDUL KATALOG -->
+  <section class="section-title">
+
+    <h2>Katalog Buku</h2>
+
+    <p>
+      Temukan cerita dan aksara yang ingin kamu bawa pulang.
+    </p>
+
+  </section>
+
+
+  <!-- PENCARIAN -->
+  <section style="padding-top: 0;">
+
+    <input
+      type="search"
+      id="searchBook"
+      placeholder="Cari judul buku..."
+      style="width:100%; padding:14px; border:1px solid #d8cabb; border-radius:6px; font-family:inherit;"
+    >
+
+  </section>
+
+
+  <!-- DAFTAR BUKU -->
+  <section style="padding-top: 0;">
+
+    <div class="books" id="bookList">
+
+      <p id="loadingBooks">
+        Memuat koleksi buku...
+      </p>
+
+    </div>
+
+  </section>
+
+
+  <!-- FOOTER -->
+  <footer>
+
+    <h2>AKSARA HATI</h2>
+
+    <p>Merangkai Kata, Mengabadikan Makna.</p>
+
+    <p>© 2026 Aksara Hati. All Rights Reserved.</p>
+
+  </footer>
+
+
+  <!-- LOGIN MODAL -->
+  <div class="modal" id="loginModal">
+
+    <div class="login-box">
+
+      <span class="close" onclick="closeLogin()">
+        &times;
+      </span>
+
+      <h2 id="formTitle">Selamat Datang</h2>
+
+      <p id="formDesc">
+        Masuk ke akun Aksara Hati
+      </p>
+
+      <form id="authForm">
+
+        <input
+          type="text"
+          id="name"
+          placeholder="Nama lengkap"
+        >
+
+        <input
+          type="email"
+          id="email"
+          placeholder="Alamat Email"
+          required
+        >
+
+        <input
+          type="password"
+          id="password"
+          placeholder="Kata Sandi"
+          minlength="6"
+          required
+        >
+
+        <button class="btn" type="submit" id="submitBtn">
+          Login
+        </button>
+
+      </form>
+
+      <p class="switch" onclick="switchForm()" id="switchText">
+        Belum punya akun? Daftar
+      </p>
+
+    </div>
+
+  </div>
+
+
+  <!-- SUPABASE -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- JAVASCRIPT UTAMA -->
+  <script src="app.js"></script>
+
+
+  <!-- JAVASCRIPT KATALOG -->
+  <script>
+
+    const bookList = document.getElementById("bookList");
+    const searchBook = document.getElementById("searchBook");
+
+    let allBooks = [];
+
+    // AMBIL BUKU DARI SUPABASE
+    async function loadBooks() {
+
+      bookList.innerHTML = "<p>Memuat koleksi buku...</p>";
+
+      const { data, error } = await client
+        .from("products")
+        .select("*")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        bookList.innerHTML =
+          "<p>Gagal memuat buku: " + error.message + "</p>";
+        return;
+      }
+
+      allBooks = data || [];
+
+      displayBooks(allBooks);
+    }
+
+
+    // TAMPILKAN BUKU
+    function displayBooks(books) {
+
+      bookList.innerHTML = "";
+
+      if (books.length === 0) {
+        bookList.innerHTML =
+          "<p>Belum ada buku yang tersedia.</p>";
+        return;
+      }
+
+      books.forEach(book => {
+
+        const card = document.createElement("div");
+        card.className = "book-card";
+
+        const cover = document.createElement("img");
+        cover.className = "book-cover";
+        cover.alt = "Sampul " + book.title;
+
+        if (book.cover_url) {
+          cover.src = book.cover_url;
+        } else {
+          cover.src =
+            "https://placehold.co/400x550/e8ddce/76533b?text=AKSARA+HATI";
+        }
+
+        const title = document.createElement("h3");
+        title.textContent = book.title;
+
+        const description = document.createElement("p");
+        description.textContent = book.description || "";
+
+        const price = document.createElement("p");
+        price.className = "price";
+        price.textContent =
+          "Rp" + Number(book.price).toLocaleString("id-ID");
+
+        const stock = document.createElement("p");
+        stock.textContent =
+          "Stok: " + book.stock;
+
+        card.append(
+          cover,
+          title,
+          description,
+          price,
+          stock
+        );
+
+        bookList.appendChild(card);
+
+      });
+
+    }
+
+
+    // PENCARIAN BUKU
+    searchBook.addEventListener("input", function() {
+
+      const keyword = this.value.toLowerCase();
+
+      const filteredBooks = allBooks.filter(book =>
+        book.title.toLowerCase().includes(keyword)
+      );
+
+      displayBooks(filteredBooks);
+
+    });
+
+
+    // JALANKAN KATALOG
+    loadBooks();
+
+  </script>
+
+</body>
+</html>
